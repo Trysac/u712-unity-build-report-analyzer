@@ -1,36 +1,19 @@
 # Testing
 
-## Running
+The test project is `tests/Library.Tests.csproj` (assembly `Trysac.UnityBuildReportAnalyzer.Tests`). Tests use xUnit and FsCheck. Test files:
 
-```sh
-dotnet test Library.sln                # xUnit and FsCheck tests
-dotnet run --project scripts/Check --  # every gate, as CI and the factory run it
+- `tests/BuildReportParserTests.cs`: parser behavior: last `Build Report` section, size units with factor 1024, invariant-culture parsing (including under a culture such as `es-ES`), unsupported units (`INVALID_UNIT`), and missing report (`BuildReportException` with `NO_BUILD_REPORT` and message `no build report found`).
+- `tests/BuildReportTests.cs`: `BuildReport.TotalSizeBytes`, `BySize(top)` ordering (size descending, then path ascending; `top` 0 or negative returns all), and `ByType()` grouping by lower-case extension with `(none)`.
+- `tests/BuildDiffTests.cs`: `BuildDiff.Compare` produces `Added`, `Removed`, `Grown`, `Shrunk`, omits equal assets, and rejects null arguments.
+- `tests/CliTests.cs`: starts the built CLI as a separate process on `tests/fixtures/build-report.log`; checks that output contains `Assets/Textures/hero.png` and exit code is 0. Also covers exit code 1 for a budget and exit code 2 for a missing file or report.
+- `tests/ProgramTests.cs`: CLI argument parsing and exit codes for `--top`, `--format text|json`, and `--max-total`.
+
+Fixtures: `tests/fixtures/build-report.log` (a log with a build report) and `tests/fixtures/no-report.log` (a log without one).
+
+Run tests:
+
+```bash
+dotnet test Library.sln
 ```
 
-## Policy
-
-- Line coverage of the library (measured by coverlet) must stay at or above 80 %; the gate fails
-  below it.
-- Tests exercise the public API. They assert every observable effect: returned values, thrown
-  exceptions (`Assert.Throws`) and their messages.
-- Property tests (FsCheck `[Property]`) state invariants such as idempotence or round trips.
-- Each bug fix starts with a failing test that reproduces it.
-- Tests are deterministic: no network, no wall clock, no dependence on test order.
-
-## Tiers
-
-- Local tier (every gate run, coverage measured here): unit and property tests, plus conformance
-  on small fixtures kept in the repository.
-- CI tier: conformance that needs an external tool or a download. Mark the test class or method
-  with `[Trait("Category", "conformance")]`; the tests gate filters the trait out
-  (`Category!=conformance`) unless `scripts/Check` runs with `FABRICA_CI=1`, while the lint gate
-  always compiles it. The CI `conformance` job sets `FABRICA_CI=1` and runs the full suite. Tools
-  are installed by the optional `ci/conformance-setup.sh` (bash, CI only; verify every download
-  against a pinned SHA-256), and tests return early with a clear message when their tool is
-  missing.
-
-## Layout
-
-Tests live in `tests/` in the namespace `Trysac.UnityBuildReportAnalyzer.Tests`, one `*Tests.cs` class per
-area. Fixtures and golden files go in `tests/fixtures/` and are copied next to the test assembly
-(read them from `AppContext.BaseDirectory`).
+No test uses the network or a remote service.

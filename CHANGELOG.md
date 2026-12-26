@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Added Unity build report analyzer with CLI, diff, and budget enforcement.
 - Initial project structure from the factory utility template.

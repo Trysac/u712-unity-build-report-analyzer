@@ -1,27 +1,24 @@
-# Security notes
+# Security
 
 ## Threat model
 
-`Trysac.UnityBuildReportAnalyzer` is a pure library without I/O. The main risks are:
+### Defended
 
-- **Supply chain**: a compromised NuGet package, SDK or CI action. Mitigation: base class library
-  only, every package pinned to an exact version with a committed `packages.lock.json` restored in
-  locked mode, `dotnet list package --vulnerable` (the NuGet advisory database) and OSV-Scanner over
-  the lock files in the gates, Dependabot weekly updates, actions pinned by commit SHA, minimal
-  workflow permissions, the SDK pinned in `global.json`.
-- **Leaked secrets**: tokens committed by mistake. Mitigation: `gitleaks` runs in the local gates
-  and in CI; `.env` files are git-ignored.
-- **Insecure code**: command injection, unsafe deserialization, disabled TLS validation.
-  Mitigation: the .NET analyzers (`latest-recommended`, including the security rules) and nullable
-  warnings as errors, and the factory's Semgrep rules (`.semgrep/factory-rules.yml`, `nosemgrep`
-  ignored); fix the code instead of silencing it.
-- **Untrusted input**: callers may pass hostile strings. Mitigation: validate input and throw
-  explicit, documented exceptions; never deserialize untrusted bytes with `BinaryFormatter`;
-  never start a shell with untrusted data.
+- The tool processes local plain-text Unity editor logs only. It contacts no network or external service.
+- Input is a log file chosen by the user; the tool does not read secrets or write files other than its output on standard output.
+- The parser is linear in input length and uses anchored regular expressions (`^...$`) with no backtracking constructs.
+- A missing `Build Report` section is reported as `BuildReportException` with code `NO_BUILD_REPORT` and message `no build report found`, not as an unhandled parser failure.
+- An unsupported size unit is reported as `BuildReportException` with code `INVALID_UNIT`, not as an unhandled parser failure.
+- A path that is a directory or a missing file is reported by the CLI with exit code 2 and a message on standard output (`Not a log file but a folder: ...`, `File not found: ...`, `Error reading file: ...`).
 
-## Publishing
+### Not defended
 
-Releases are git tags; publishing to nuget.org needs an account and an API key, which are never
-stored in the repository.
+- There is no explicit cap on input size: the whole log text is read into memory (`File.ReadAllText`) and split into lines, so a very large or hostile log can exhaust memory.
+- Binary report files are not supported.
+- Lines that do not match the asset-line pattern are ignored; the tool does not validate the log against a full grammar.
+- Asset paths from the log are printed in text output as-is; the tool does not interpret or sanitize them for a particular terminal or shell.
+- There is no authentication, authorization, sandboxing or privilege separation.
 
-To report a vulnerability, see [SECURITY.md](../SECURITY.md).
+## Reporting Vulnerabilities
+
+Please report security issues via the repository's private vulnerability reporting.
