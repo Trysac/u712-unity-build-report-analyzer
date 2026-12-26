@@ -1,31 +1,32 @@
 # Architecture
 
-## Purpose
+This project is a .NET library and CLI for analyzing Unity build reports from editor logs.
 
-`Trysac.UnityBuildReportAnalyzer` is a small, dependency-free .NET library: Reads the build report in a Unity editor log and ranks size by asset and by type, compares two builds and enforces a size budget
+## Core Types
 
-## Shape
+- `BuildReportParser`: static class that extracts the last `Build Report` section and parses asset lines using a regex with invariant culture. Size units `kb`, `mb`, `gb` use factor 1024; sizes are rounded to nearest byte from the decimal value. An unsupported unit raises `BuildReportException` with code `INVALID_UNIT`. A log without a `Build Report` header raises `BuildReportException` with code `NO_BUILD_REPORT`.
+- `BuildReport`: immutable collection of `BuildAsset` with `Assets`, `TotalSizeBytes`, `BySize(top)` ordering (size descending, path ascending; 0 or negative returns all), and `ByType()` grouping by lower-case extension (`(none)` for no extension) with size-ordered assets.
+- `BuildDiff`: static class comparing two `BuildReport` instances by path, yielding `Added`, `Removed`, `Grown`, `Shrunk` entries with byte differences. Equal assets are omitted. Results are ordered by path ordinal.
+- `BuildAsset`: asset path, size in bytes and reported percentage.
+- `BuildDiffEntry` and `DiffStatus`: one diff result per changed path.
+- `BuildReportException`: base exception with a `Code` property; `NoBuildReport()` creates the `NO_BUILD_REPORT` case.
 
-```text
-caller code --> namespace Trysac.UnityBuildReportAnalyzer (src/)
-                    |
-                    +-- static classes with pure functions; no I/O, no global mutable state
-                    +-- internal helpers (optional)
-```
+## CLI
 
-- **Public API**: every `public` type and member of the assembly. `internal` types may change
-  without a major version.
-- **Errors**: invalid input throws an `ArgumentException` subclass of the library (such as
-  `BlankInputException`) documented with `<exception>`; null arguments throw
-  `ArgumentNullException`. The library never writes to the console or exits.
-- **Side effects**: none. If a feature needs I/O, accept a `Stream`, a `TextReader` or a small
-  interface instead of opening resources, and record the choice in an ADR.
+The project is compiled as a library while remaining referencable as a library. The entry point (`Program.Main`) processes arguments, reads the log file, parses the report, optionally checks a total size budget, and outputs text or JSON.
 
-## Quality contract
+Arguments: `<log-file> [--top N] [--format text|json] [--max-total SIZE]`.
 
-`scripts/Check/` is the single definition of the gates; `fabrica.json` tells the factory and CI how
-to run it. See [TESTING.md](TESTING.md).
+Exit codes: 0 success, 1 budget exceeded, 2 errors.
 
-## Decisions
+## Design Decisions
 
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+- No external dependencies: only BCL APIs.
+- Size parsing uses invariant culture to avoid culture-specific decimal separators.
+- The CLI and library share the same assembly to avoid modifying the solution structure.
+
+## Limitations
+
+- Only plain-text editor logs are supported; binary report files are out of scope.
+- Sizes in the log are rounded, so totals are approximate.
+- The whole log is loaded into memory; there is no explicit input size limit.

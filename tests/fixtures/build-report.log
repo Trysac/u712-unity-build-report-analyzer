@@ -1,0 +1,11 @@
+Unity Editor log
+Some random lines
+---------------------- Build Report ----------------------
+Uncompressed usage by category:
+Textures      50.0 mb	 50.0% 
+Meshes        10.0 mb	 10.0% 
+Used Assets, sorted by uncompressed size:
+ 1.5 mb	 12.0% Assets/Textures/hero.png
+ 512 kb	 0.5% Assets/UI/icon.png
+ 40.0 mb	 45.0% Assets/Scenes/main.unity
+ 18.0 mb	 32.5% Assets/Prefabs/player.prefab
