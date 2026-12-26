@@ -1,0 +1,24 @@
+<!-- Factory-owned file: agents must not edit it. Dependencies are added by the factory
+     (its scripts/AddDependency tool) at exact versions; shared settings live in
+     Directory.Build.props. -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>Trysac.UnityBuildReportAnalyzer</AssemblyName>
+    <RootNamespace>Trysac.UnityBuildReportAnalyzer</RootNamespace>
+    <PackageId>Trysac.UnityBuildReportAnalyzer</PackageId>
+    <Version>0.1.0</Version>
+    <Description>Reads the build report in a Unity editor log and ranks size by asset and by type, compares two builds and enforces a size budget</Description>
+    <Authors>Miguel Gomez</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Trysac/u712-unity-build-report-analyzer</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Trysac/u712-unity-build-report-analyzer</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+</Project>
